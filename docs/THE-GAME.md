@@ -29,7 +29,7 @@ that is where a scoring ball is pinned, with its own sound.
 
 The twelve outfield players are not drawn the same way. One side is **stamped
 onto the map**, as three-by-three tile patches; the other is drawn with **five
-sprites per player**. [Findings](FINDINGS.html) has the reason and the exact
+sprites per player**. [Findings](CURIOSITIES.html) has the reason and the exact
 order of the frame.
 
 The poses come from a two-level tree: `(ix+0x0C)` picks the group and

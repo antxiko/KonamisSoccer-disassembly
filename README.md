@@ -33,7 +33,7 @@ The cartridge itself is **not** distributed. Put it in the root as
 
 Traces the flow, writes the listing, reassembles it and checks that the result
 is the ROM byte for byte, then runs the sanity checks and the tests. See
-[Getting started](https://antxiko.github.io/KonamisSoccer-disassembly/GETTING-STARTED.html).
+[Getting started](https://antxiko.github.io/KonamisSoccer-disassembly/UNDER-THE-HOOD.html).
 
 ## Some of what turned up
 
@@ -58,7 +58,7 @@ is the ROM byte for byte, then runs the sanity checks and the tests. See
   [The other build](https://antxiko.github.io/KonamisSoccer-disassembly/THE-OTHER-BUILD.html).
 
 All of it, with the measurement next to each claim, in
-[Findings](https://antxiko.github.io/KonamisSoccer-disassembly/FINDINGS.html).
+[Findings](https://antxiko.github.io/KonamisSoccer-disassembly/CURIOSITIES.html).
 
 ## The pictures are drawn from the ROM
 

@@ -30,7 +30,7 @@ y en el `0x267`: ahí se clava la pelota del gol, con su sonido propio.
 
 Los doce jugadores de campo no se dibujan igual. Un bando se **estampa sobre
 el mapa**, como parches de tres por tres casillas; el otro sale con **cinco
-sprites por jugador**. En [Hallazgos](HALLAZGOS.html) está el porqué y el
+sprites por jugador**. En [Hallazgos](CURIOSIDADES.html) está el porqué y el
 orden exacto del cuadro.
 
 Las poses salen de un árbol de dos niveles: `(ix+0x0C)` elige el grupo y

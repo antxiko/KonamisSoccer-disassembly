@@ -1,9 +1,11 @@
-# Findings
+# Curiosities
+
+## Findings
 
 What turned up when we took it apart. Each thing with the address where it can
 be seen.
 
-## Offside, with its three conditions and one exception
+### Offside, with its three conditions and one exception
 
 A 32 KB cartridge from 1985 carries the rule inside. `0xB667` runs the moment
 the pass is made and asks for three things at once:
@@ -29,7 +31,7 @@ nearly two seconds—, wait for the button, and twenty frames of walking. With a
 nice touch: **when the machine is the one taking it, the wait is halved**
 —`0x40` frames instead of `0x80`— because nobody is going to press anything.
 
-## The cartridge defends itself: copy protection
+### The cartridge defends itself: copy protection
 
 Two instructions in the start-up write inside the cartridge itself:
 
@@ -49,7 +51,7 @@ and another over the operand of a `jp`— turns up in nine cartridges of this se
 them in his disassembly of RC-727, where he named them `ReadKeys_AC` and
 `VRAM_writeAC`.
 
-## Six players are tiles and six are sprites
+### Six players are tiles and six are sprites
 
 An MSX1 shows only four sprites per scanline. With twelve players and two
 goalkeepers that is hopeless, so the cartridge splits the problem and draws
@@ -78,7 +80,7 @@ And the sprite side has two tricks of its own, both in `sube_los_sprites`
   frames the last eight go first and the first twelve behind. The order flips
   every frame, so the fifth on a line is never the same one twice.
 
-## The aim is never computed: it is looked up
+### The aim is never computed: it is looked up
 
 The Z80 has neither multiply nor divide, and something has to decide how hard a
 pass leaves so it lands where you want. `0x92E2` solves it by computing
@@ -95,7 +97,7 @@ quarters** —or to a half if the target is under three steps away in both
 directions— and on the kick-off the vertical impulse and gravity are
 **doubled**.
 
-## One compressed block, two kits
+### One compressed block, two kits
 
 Both teams share the same drawings, and what changes is the COLOUR table. The
 same decompressor writes it, passing every byte through `0x4846`, which splits
@@ -112,7 +114,7 @@ The palettes are built in **two steps**. `0x5A45` copies 39 factory bytes to
 of three tones chosen in the menu. Building the screen without that second step
 gets the COLOUR table wrong in **4,092 of its 6,144 bytes**.
 
-## A hand-written `jp (bc)`
+### A hand-written `jp (bc)`
 
 The Z80 has `jp (hl)`, but no `jp (bc)`. At `0xB2DA` the cartridge writes one
 by hand: it pushes BC and does `ret`. To any tracer that is the end of a
@@ -122,7 +124,7 @@ table at `0xB2DC`.
 What fixes the count at five and not six is that the sixth word already falls
 outside the cartridge. It is the **only** `push bc / ret` in the 32 KB.
 
-## Two scores compared with a single subtraction
+### Two scores compared with a single subtraction
 
 At the end of the match you have to know whether there were penalties, that is,
 whether the two teams finished level. Each score is two bytes: the BCD digit
@@ -132,7 +134,7 @@ and the carry, and comparing two pairs takes two subtractions.
 team with one carry from each team— and subtracts them with a single 16-bit
 `sbc hl,bc`. The result is zero exactly when both comparisons hold at once.
 
-## The tackle that fails ends in a collision
+### The tackle that fails ends in a collision
 
 Winning the ball depends on the angle. `0xABCA` compares the tackler's heading
 with the carrier's, and if they match —or are five apart— the tackle works,
@@ -146,7 +148,7 @@ He gets up with it.
 While it lasts, the ball physics **do not run**: entries 6 and 7 of the table
 at `0x8C70` —the collision and the offside— are a bare `ret`.
 
-## Nobody runs at the ball in a straight line
+### Nobody runs at the ball in a straight line
 
 `0xB52A` decides which way each piece not held by a pad faces. It compares its
 position with the ball's, joins the two bits that come out and indexes the
@@ -161,7 +163,7 @@ faces the opposing goal.** Since the counter only ticks down when the piece
 gets its turn —and it does not if it is busy or if a pad is holding it— the six
 drift apart on their own and do not move like a shoal of fish.
 
-## The ten kinds of restart, and the positions
+### The ten kinds of restart, and the positions
 
 `(0xE533)` holds which restart is under way, and the values run from 1 to 10:
 
@@ -179,7 +181,7 @@ they mean **top, middle and bottom**. The top corner is taken by 3 or 6, the
 bottom one by 5 or 8, and the goal kick by 4 or 7. The offside free kick picks
 by the same rule, from the band of the pitch where it was called.
 
-## The two goal lines, written out twice
+### The two goal lines, written out twice
 
 `0x9853` and `0x9A46` do the same thing with the numbers swapped: the four post
 pixels, the crossbar, the goal and the restart that comes out of it. **The net
@@ -188,7 +190,7 @@ sound `0x47`, and its height is clipped on the way so it cannot leave over the
 top of the post. The crossbar returns **half the speed** —`0x98A7` negates and
 halves— and the post only flips the sign of the drift.
 
-## The fifteen zones of the pitch
+### The fifteen zones of the pitch
 
 `0xA219` cuts the ground into five bands across —the cuts are at `0xD0`,
 `0x100`, `0x180` and `0x1B0`— by three down —`0x49` and `0x78`— according to
@@ -197,20 +199,20 @@ comes from the table at `0xA880` with that number: **5 × 3 × 12 bytes × 2 tea
 are exactly the 360 bytes** the table takes. The formation changes with where
 the ball is.
 
-## The machine presses the pad
+### The machine presses the pad
 
 Neither the demo script (`0x5965`), nor the penalty intelligence (`0x6907`),
 nor the match one moves anything by hand: they **write into the same pad byte a
 human would be read from**. And the randomness comes from the low bits of the
 frame counter, `(0xE003)`.
 
-## The same key is pass and shot
+### The same key is pass and shot
 
 Letting go passes to a team-mate. Holding it for **fourteen frames** (`0x946C`)
 turns it into a shot, and then the target stops being a player and becomes a
 goal: pixel 15 or pixel 624 of the pitch's 640.
 
-## Dead code, and three oddities
+### Dead code, and three oddities
 
 - **The stretches at `0xAAEE` and `0xAAFA` never run.** They only do if
   `(0xE545)` is 1, and `(0xE545)` appears **once** in the 32 KB, as a read. On
@@ -226,3 +228,88 @@ goal: pixel 15 or pixel 624 of the pitch's 640.
 - **A dead read and a `jr` that goes nowhere**: nobody looks at the
   `ld a,(0e003h)` at `0xB97D` —`0xB9AE` clobbers A on all three of its paths—
   and the `jr` at `0xB9A5` goes to `0xB9A7`, the very next instruction.
+
+## Open questions
+
+What is **not** known, said plainly. All 32,768 bytes are accounted for and the
+listing reproduces the ROM byte for byte, but that does not mean everything
+makes sense.
+
+### The twenty-seven `push hl / ret`
+
+The dispatcher at `0xB2DA` is a `push bc / ret`, a hand-written `jp (bc)`, and
+it hid 283 bytes of code. It is the only `push bc / ret` in the cartridge, but
+there are **twenty-seven** `push hl / ret`, and they have not been gone through
+one by one. Most will be hand-pushed returns —there are a few, and they are
+commented— but if one of them hides another indirect jump, there is coverage to
+be won there.
+
+### Four variables without a name
+
+- `(0xE551)` — it is cleared in every sub-state other than 1, and cleared again
+  when the ball is taken. Who sets it has not been seen.
+- `(0xE566)` and `(0xE567)` — the listing calls them "the bounce latches"
+  because they are cleared together before a tackle, but exactly what they
+  count is not settled.
+- `(0xE546)` is known: it marks that the ball bounced off someone instead of
+  being controlled, and it is what drops an offside call. It is set at `0xAA63`
+  and cleared at `0xAAB8`.
+
+### Why the ball is given a heading
+
+When the ball is taken, `0xAAC2` looks at the mode of whoever took it: if he
+was walking, `(0xE53A)` is set to **3**; if he was standing still, to **0**.
+That 3 has not been explained. Why that value in particular, and what
+difference it makes afterwards, is still open.
+
+### The two-human delay table is faster
+
+`0xA85E` holds two five-byte tables indexed by the level:
+
+    10 0E 0C 0A 08     and     0B 0A 08 06 04
+
+The first is the one for playing the machine; the second comes out with two
+players. The reaction frames in the second are **smaller**, that is, the pieces
+nobody is holding react faster when there are two humans. There is logic to
+that —the twelve are shared between two pads, and none of them is "the
+machine's"— but it has not been checked against the game.
+
+### Pairing at five apart
+
+`0xABCE` decides whether a tackle works by comparing headings. Besides the
+head-on case, it accepts them being **five apart**: with headings numbered 1 to
+8, the natural figure would be four —the opposite— and five pairs 1 with 6, 2
+with 7 and 3 with 8. It could be a deliberate tolerance, or an offset inherited
+from how the headings are numbered. Not settled.
+
+### An `inc l` that may be one too many
+
+At `0xA741` there is an `inc l` that leaves the pointer on the fine part of the
+X and not on the height. If it is a bug, the effect would be small and hard to
+see while playing; if it is not, what is being indexed still needs
+understanding. Noted here.
+
+### The seventeen bytes of the Game Master header
+
+The second "AB" header at `0x4010` is the **Konami Game Master**'s, and that is
+settled. What is not is the layout of the seventeen bytes behind it, at
+`0x4014`. Read as words they give `0x6700`, `0xE000` and `0xE002` —the game's
+two header variables, which fit— and then zeros and a `0x05`. But **that layout
+is not shared with the other three cartridges** that carry the header, so here
+it stands as a reasoned reading and not as a fact.
+
+### Which of the two teams is "the good one"
+
+Side 0 attacks left and side 1 right; pad 1 drives 0 and pad 2 drives 1. But
+**which of the two is drawn with patches and which with sprites depends on
+`(0xE527)`**, the side the camera follows, that is, the one with the ball.
+Which means the split **changes during the match**. What has not been measured
+is whether that shows while playing —whether the sprite-drawn team flickers
+more, for instance—.
+
+### The demo
+
+The demo on the title screen is not a computed match: it is a **recorded
+script** (`0x5965`) that writes into the pad bytes. What has not been extracted
+is the script itself, nor how long it lasts, nor whether it is always the same
+match.

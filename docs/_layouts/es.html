@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The music — Konami&#x27;s Soccer (Konami, 1985)</title>
+<title>{{ page.title }} — Konami's Soccer (Konami, 1985)</title>
 <style>
 :root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
   --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
@@ -82,35 +82,6 @@ footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
 .galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
 audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
 </style>
-<div class="w"><nav class="top"><a href="index.html">Home</a><a href="GETTING-STARTED.html">Start</a><a href="THE-GAME.html">The game</a><a href="THE-CARTRIDGE.html">The cartridge</a><a href="THE-CODE.html">The code</a><a href="THE-MUSIC.html" style=color:var(--tinta)>The music</a><a href="FINDINGS.html">Findings</a><a href="IN-THE-EMULATOR.html">In the emulator</a><a href="THE-OTHER-BUILD.html">The other build</a><a href="OPEN-QUESTIONS.html">Open questions</a><a href="es/LA-MUSICA.html" style="margin-left:auto;color:var(--oro)">Castellano</a></nav>
-<h1 id="the-music">The music</h1>
-<p>Everything you hear here comes from running the cartridge&#x27;s own sound engine (<code>tic_del_sonido</code>, 0x4F25, and <code>pide_un_sonido_siempre</code>, 0x4E5B, which hands it the channels; the interrupt&#x27;s beat calls it) on an emulated Z80, frame by frame at 60 per second, just as the game calls it. What the engine writes to the PSG is turned into sound with an AY-3-8910 (<code>tools/musica.py</code>). Each MP3 is the whole piece up to where it starts again, plus 8 seconds of the repeat fading out; those that do not repeat end where the engine ends.</p>
-<h2 id="checked-against-openmsx">Checked against openMSX</h2>
-<p>The PSG writes have been compared frame by frame with those of openMSX (C-BIOS MSX1 japonés). In every frame the PSG ends up the same:</p>
-<ul><li>the third sign (0x9B), its first 232 frames of 385;</li><li>tune 0xAE, its first 233 frames of 450.</li></ul>
-<p>The timbre is not checked: it is a textbook AY-3-8910, not a recording of the emulator. The probes are <code>tools/omsx_psg.tcl</code> and <code>tools/coteja_psg.py</code>.</p>
-<h2 id="how-a-piece-is-asked-for">How a piece is asked for</h2>
-<p><code>pide_un_sonido_siempre</code> takes the number in A (<code>pide_un_sonido</code> does the same only during a game, bit 6 of 0xE002; presentations and menus come in through the first). Low numbers are effects and from 0x81 up there is music. Each voice takes fourteen bytes from 0xE010 and 0xE03A holds the copy of the PSG mixer, which start-up leaves at 0xB8. The tracks marked «in the table» are in the track table but no routine asks for them with an <code>ld a</code>; 0x9A, 0x9C and 0xAC, minutes long, are left out.</p>
-<h2 id="the-tunes">The tunes</h2>
-<p><b>The third sign</b> (0x9B)</p>
-<p>Asked for by <code>escena_rotulo_3</code>: suena el 0x9B y se esperan 0x50 cuadros; lasts 6.4 s and starts again at second 0.0.</p>
-<audio controls preload="none" src="audio/musica_9B.mp3?v=1eb9462c"></audio>
-<p><b>The tune at 0xB8B6</b> (0xAE)</p>
-<p>Asked for by <code>L_B8B6</code>; lasts 7.5 s.</p>
-<audio controls preload="none" src="audio/musica_AE.mp3?v=8ce6badb"></audio>
-<p><b>Table track 0xAD</b> (0xAD)</p>
-<p>Asked for by ninguna llamada directa: está en la tabla de pistas; lasts 7.5 s.</p>
-<audio controls preload="none" src="audio/musica_AD.mp3?v=a02111a6"></audio>
-<p><b>Table track 0xAF</b> (0xAF)</p>
-<p>Asked for by ninguna llamada directa: está en la tabla de pistas; lasts 7.5 s.</p>
-<audio controls preload="none" src="audio/musica_AF.mp3?v=db278e35"></audio>
-<p><b>Table track 0xB0</b> (0xB0)</p>
-<p>Asked for by ninguna llamada directa: está en la tabla de pistas; lasts 7.5 s.</p>
-<audio controls preload="none" src="audio/musica_B0.mp3?v=c860259e"></audio>
-<p><b>Table track 0xB1</b> (0xB1)</p>
-<p>Asked for by ninguna llamada directa: está en la tabla de pistas; lasts 5.9 s.</p>
-<audio controls preload="none" src="audio/musica_B1.mp3?v=3bcbb48a"></audio>
-<p><b>Table track 0xB2</b> (0xB2)</p>
-<p>Asked for by ninguna llamada directa: está en la tabla de pistas; lasts 5.9 s.</p>
-<audio controls preload="none" src="audio/musica_B2.mp3?v=89e468ed"></audio>
-<footer><p><em>Konami's Soccer</em> was published by Konami for the MSX in 1985; its catalogue number is RC-732 and it is 32 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed.</p></footer></div>
+<div class="w"><nav class="top"><a href="index.html"{% if page.name == "index.md" %} style=color:var(--tinta){% endif %}>Portada</a><span style="opacity:.35">|</span><a href="EL-JUEGO.html"{% if page.name == "EL-JUEGO.md" %} style=color:var(--tinta){% endif %}>El juego</a><a href="LAS-IMAGENES.html"{% if page.name == "LAS-IMAGENES.md" %} style=color:var(--tinta){% endif %}>Lo que el cartucho dibuja</a><a href="LA-MUSICA.html"{% if page.name == "LA-MUSICA.md" %} style=color:var(--tinta){% endif %}>La m&#250;sica</a><span style="opacity:.35">|</span><a href="CURIOSIDADES.html"{% if page.name == "CURIOSIDADES.md" %} style=color:var(--tinta){% endif %}>Curiosidades</a><span style="opacity:.35">|</span><a href="POR-DENTRO.html"{% if page.name == "POR-DENTRO.md" %} style=color:var(--tinta){% endif %}>Por dentro</a><a href="LA-OTRA-COMPILACION.html"{% if page.name == "LA-OTRA-COMPILACION.md" %} style=color:var(--tinta){% endif %}>La otra compilaci&#243;n: Konami's Football</a><a href="../{% case page.name %}{% when "EL-JUEGO.md" %}THE-GAME.html{% when "LAS-IMAGENES.md" %}THE-PICTURES.html{% when "LA-MUSICA.md" %}THE-MUSIC.html{% when "CURIOSIDADES.md" %}CURIOSITIES.html{% when "POR-DENTRO.md" %}UNDER-THE-HOOD.html{% when "LA-OTRA-COMPILACION.md" %}THE-OTHER-BUILD.html{% else %}index.html{% endcase %}" style="margin-left:auto;color:var(--oro)">English</a></nav>
+{{ content }}
+<footer><p><em>Konami's Soccer</em> lo publico Konami para MSX en 1985; su numero de catalogo es RC-732 y son 32 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.</p></footer></div>

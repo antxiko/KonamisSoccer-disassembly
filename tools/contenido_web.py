@@ -14,288 +14,6 @@ Todas las cifras de aqui estan medidas sobre este cartucho, con las
 herramientas de tools/, y no copiadas de ningun otro proyecto.
 """
 
-HALLAZGOS = {
-    "es": [
-        ("Una instruccion de 9.755 separa este cartucho de Konami's Football",
-         "<p>El mismo juego salio tambien como <b>Konami's Football</b>, con el "
-         "mismo numero de catalogo RC-732. Comparados byte a byte se "
-         "diferencian en <b>28.586 de los 32.768</b>, o sea el 87 %, y ese "
-         "numero no vale para nada: la segunda compilacion esta CORRIDA. El "
-         "logotipo de Football ocupa menos, todo lo que va detras se desplaza "
-         "y cada <code>call</code> apunta a otro sitio aunque llame a lo "
-         "mismo.</p>"
-         "<p>Alineando las dos ROM el desplazamiento solo cambia <b>cuatro "
-         "veces</b> en 32 KB -de 0 a -46, -44, -40 y -38-, y con ese mapa se "
-         "pueden desensamblar las dos y traducir las direcciones de una al "
-         "espacio de la otra. Entonces sale el numero de verdad: <b>de 9.755 "
-         "instrucciones, UNA es distinta</b>. El <code>ld c,005h</code> de "
-         "<code>0x4CDB</code>, que en Football vale 4: las filas de tiles que "
-         "mide el rotulo del titulo.</p>"
-         "<p>En los datos, <b>97 de los 125 bloques son identicos byte a "
-         "byte</b>. De los otros veintiocho, veinticuatro son tablas de "
-         "punteros movidas por la relocalizacion, y los cuatro que quedan son "
-         "el mismo cambio: el logotipo, un tile mas en el juego del campo, su "
-         "color y <b>siete casillas del mapa</b> -las de la valla "
-         "publicitaria-. Hasta la marca oculta de Konami es la misma: el "
-         "titulo en katakana de dentro <b>sigue diciendo サッカー</b>.</p>"),
-
-        ("Se pita el fuera de juego",
-         "<p>Un cartucho de 32 KB de 1985, y lleva la regla dentro. "
-         "<code>0xB667</code> corre en el momento del pase, y pide tres cosas "
-         "a la vez: que la pelota vaya hacia la porteria contraria -el signo "
-         "del byte alto de <code>(0xE2A8)</code>-, que el que la recibe este "
-         "en la mitad de campo rival -pasado el pixel <code>0x140</code> de "
-         "los 640 que mide el campo- y que este por delante de <b>los seis</b> "
-         "rivales, uno por uno.</p>"
-         "<p>El arbitro no pita ahi: espera. <code>0xB6F2</code> deja que la "
-         "pelota caiga -<code>(0xE2AB)</code>, su velocidad vertical, a cero- "
-         "y entonces mira <code>(0xE546)</code>: <b>si por el camino reboto en "
-         "alguien, la falta se anula</b>. Solo si el pase llego y se controlo "
-         "suena el 0x25 y sale el rotulo OFFSIDE.</p>"
-         "<p>Y hay una condicion mas, que cambia como se juega: con dos "
-         "jugadores se pita <b>siempre</b>; con uno solo, <b>solo del nivel 3 "
-         "en adelante</b> (<code>cp 003h</code> en <code>0xB671</code>). En "
-         "los niveles 1 y 2 la regla no existe.</p>"),
-
-        ("Seis jugadores son casillas y seis son sprites",
-         "<p>Un MSX1 solo saca cuatro sprites por linea de pantalla. Con "
-         "veintidos figuras en el campo no hay manera, asi que el cartucho "
-         "parte el problema por la mitad y dibuja <b>cada bando de una manera "
-         "distinta</b>. Se ve en el orden del cuadro, en "
-         "<code>0x5882..0x5892</code>:</p>"
-         "<ol><li><code>guarda_el_fondo_del_bando</code> apunta las 3x3 "
-         "casillas que va a tapar cada jugador</li>"
-         "<li><code>estampa_el_bando_en_el_mapa</code> estampa los seis "
-         "parches <b>sobre el mapa del campo</b>, que vive en la RAM</li>"
-         "<li><code>pon_el_bando_en_sprites</code> saca al otro bando con "
-         "cinco sprites por jugador</li>"
-         "<li><code>vuelca_el_campo</code> tira el mapa entero a la VRAM</li>"
-         "<li><code>devuelve_el_fondo_al_mapa</code> vuelve a poner el cesped "
-         "que taparon los parches</li></ol>"
-         "<p>Por eso el mapa de la RAM, mirado en el emulador en cualquier "
-         "otro momento, esta <b>limpio</b>: las 1.840 casillas coinciden con "
-         "las que salen de descomprimir <code>0x853E</code>, y las unicas dos "
-         "que bailan son los dos porteros.</p>"
-         "<p>Las poses no son sprites guardados: son un arbol de dos niveles "
-         "-<code>(ix+0x0C)</code> elige el grupo y <code>(ix+0x0D)</code> la "
-         "pose- con hojas de once bytes, dos de correccion y las nueve "
-         "casillas. Salen <b>26 poses para un bando y 25 para el otro</b>, y "
-         "estan todas dibujadas mas abajo.</p>"),
-
-        ("La punteria no se calcula: se consulta",
-         "<p>El Z80 no multiplica ni divide, y aqui hay que decidir con que "
-         "fuerza sale un pase para que caiga donde se quiere. La solucion de "
-         "<code>0x92E2</code> es no calcular nada.</p>"
-         "<p>Se miden las dos distancias al objetivo y se parten en escalones "
-         "de dieciseis, que es quedarse con el nibble alto de cada una: sale "
-         "un numero de <b>0 a 15</b> para el ancho y otro de <b>0 a 11</b> "
-         "para el alto. Con esos dos se entra en dos tablas de dos niveles "
-         "que viven al final del cartucho: la de <code>0xBF0F</code> da el "
-         "empuje vertical y la de <code>0xBD6F</code> las dos componentes del "
-         "suelo. La trayectoria entera esta tabulada.</p>"
-         "<p>Encima quedan dos correcciones. En el saque de banda el golpe se "
-         "ablanda a <b>tres cuartos</b> -o a la mitad si el objetivo esta a "
-         "menos de tres escalones en las dos direcciones-, y en el saque de "
-         "centro el empuje vertical y la gravedad se <b>doblan</b>.</p>"),
-
-        ("Un bloque comprimido, dos camisetas",
-         "<p>Los dos equipos comparten los mismos dibujos. Lo que cambia es "
-         "la tabla de COLOR, y la escribe el mismo descompresor pasando cada "
-         "byte por <code>0x4846</code>, que parte el byte en sus dos nibbles "
-         "-la tinta arriba, el fondo abajo-, mete cada uno en una paleta de "
-         "cinco entradas y los vuelve a juntar. A donde apunta la paleta lo "
-         "dice <code>(0xE52A)</code>.</p>"
-         "<p><code>0x6F31</code> deja cuatro volcados de patron en "
-         "<code>0x2320</code>, <code>0x2458</code>, <code>0x2590</code> y "
-         "<code>0x26C8</code> -dos derechos y dos espejados-, y "
-         "<code>0x742D</code> los pinta: los dos primeros con la paleta de "
-         "<code>0xE051</code> y los dos ultimos con la de "
-         "<code>0xE056</code>.</p>"
-         "<p>Las paletas se arman en <b>dos pasos</b>, y saltarse el segundo "
-         "cuesta caro: <code>0x5A45</code> copia 39 bytes de fabrica a "
-         "<code>0xE050</code>, y despues <code>0x5C02</code> machaca las "
-         "entradas 2, 3 y 4 de cada una con el juego de tres tonos que se "
-         "eligio en el menu. Montando la pantalla sin ese segundo paso, la "
-         "tabla de COLOR sale distinta en <b>4.092 de sus 6.144 bytes</b>.</p>"),
-
-        ("Un `jp (bc)` escrito a mano, y 283 bytes de codigo detras",
-         "<p>El Z80 tiene <code>jp (hl)</code>, pero no <code>jp (bc)</code>. "
-         "En <code>0xB2DA</code> el cartucho lo escribe a mano: apila BC y "
-         "hace <code>ret</code>. Para cualquier trazador eso es el final de "
-         "una rutina, y ahi se paraba: detras habia <b>283 bytes</b> que "
-         "nadie alcanzaba, con su tabla de cinco entradas en "
-         "<code>0xB2DC</code>.</p>"
-         "<p>El encaje que la fija en cinco y no en seis es que la sexta "
-         "palabra ya cae fuera del cartucho. Es el <b>unico</b> "
-         "<code>push bc / ret</code> de los 32 KB; de <code>push hl / ret</code> "
-         "hay veintisiete, y esos no se han repasado uno a uno.</p>"),
-
-        ("Dos marcadores comparados con una sola resta",
-         "<p>Al final del partido hay que saber si hubo penaltis, o sea si "
-         "los dos equipos acabaron empatados. Cada marcador son dos bytes: la "
-         "cifra en BCD y el acarreo. Comparar dos parejas pide dos restas.</p>"
-         "<p><code>0xB903</code> hace una. Arma <b>dos parejas cruzadas</b> "
-         "-una cifra baja de cada equipo con un acarreo de cada equipo- y las "
-         "resta con un solo <code>sbc hl,bc</code> de 16 bits. El resultado es "
-         "cero exactamente cuando coinciden las dos comparaciones a la vez.</p>"),
-
-        ("La entrada que no sale acaba en choque",
-         "<p>Robar la pelota depende de por donde se entra. <code>0xABCA</code> "
-         "compara el rumbo del que entra con el del que la lleva, y si "
-         "coinciden -o van a cinco de distancia- el robo sale, con su pitido. "
-         "Si no, chocan.</p>"
-         "<p>Y el choque esta escrito con detalle. Al que la llevaba le caen "
-         "<b>16 cuadros</b> quieto; al que entro se le redondea el rumbo a la "
-         "diagonal siguiente, se le pone el dibujo 4 -por el suelo- y "
-         "<b>resbala dos veces, ocho pixeles cada una y ocho cuadros entre "
-         "ellas</b>, con la pelota siguiendole a los pies. Al levantarse, la "
-         "lleva el.</p>"
-         "<p>Mientras dura, la fisica de la pelota <b>no corre</b>: las "
-         "entradas 6 y 7 de la tabla de <code>0x8C70</code> -el choque y el "
-         "fuera de juego- son un <code>ret</code> pelado.</p>"),
-    ],
-
-    "en": [
-        ("One instruction out of 9,755 separates this cartridge from Konami's Football",
-         "<p>The same game also came out as <b>Konami's Football</b>, with the "
-         "same RC-732 catalogue number. Compared byte by byte they differ in "
-         "<b>28,586 of the 32,768</b>, that is 87 %, and that number is worth "
-         "nothing: the second build is SHIFTED. Football's logo takes less "
-         "room, everything behind it moves and every <code>call</code> points "
-         "somewhere else even though it calls the same thing.</p>"
-         "<p>Aligning the two ROMs, the shift changes only <b>four times</b> "
-         "in 32 KB -from 0 to -46, -44, -40 and -38- and with that map both "
-         "can be disassembled and one's addresses translated into the other's "
-         "space. Then the real number comes out: <b>of 9,755 instructions, ONE "
-         "differs</b>. The <code>ld c,005h</code> at <code>0x4CDB</code>, which "
-         "in Football is 4: the rows of tiles the title logo is tall.</p>"
-         "<p>In the data, <b>97 of the 125 blocks are identical byte for "
-         "byte</b>. Of the other twenty-eight, twenty-four are pointer tables "
-         "moved by the relocation, and the four that remain are the same "
-         "change: the logo, one more tile in the pitch's set, its colour and "
-         "<b>seven tiles of the map</b> -the advertising hoarding-. Even "
-         "Konami's hidden mark is the same: the katakana title inside <b>still "
-         "reads サッカー</b>.</p>"),
-
-        ("It calls offside",
-         "<p>A 32 KB cartridge from 1985, and the rule is in there. "
-         "<code>0xB667</code> runs the moment the pass is made, and it asks "
-         "for three things at once: that the ball is heading for the opposing "
-         "goal -the sign of the high byte of <code>(0xE2A8)</code>-, that the "
-         "receiver is in the opponents' half -past pixel <code>0x140</code> of "
-         "the 640 the pitch is wide- and that he is ahead of <b>all six</b> "
-         "opponents, one by one.</p>"
-         "<p>The referee does not blow there: he waits. <code>0xB6F2</code> "
-         "lets the ball land -<code>(0xE2AB)</code>, its vertical speed, at "
-         "zero- and then checks <code>(0xE546)</code>: <b>if it bounced off "
-         "anyone on the way, the call is dropped</b>. Only if the pass "
-         "arrived and was controlled does sound 0x25 play and the OFFSIDE "
-         "banner appear.</p>"
-         "<p>And there is one more condition, and it changes how the game "
-         "plays: with two players it is called <b>always</b>; with one, "
-         "<b>only from level 3 up</b> (<code>cp 003h</code> at "
-         "<code>0xB671</code>). At levels 1 and 2 the rule does not "
-         "exist.</p>"),
-
-        ("Six players are tiles and six are sprites",
-         "<p>An MSX1 shows only four sprites per scanline. With twenty-two "
-         "figures on the pitch that is hopeless, so the cartridge splits the "
-         "problem in half and draws <b>each side a different way</b>. It is "
-         "there in the order of the frame, at <code>0x5882..0x5892</code>:</p>"
-         "<ol><li><code>guarda_el_fondo_del_bando</code> notes the 3x3 tiles "
-         "each player is about to cover</li>"
-         "<li><code>estampa_el_bando_en_el_mapa</code> stamps the six patches "
-         "<b>onto the pitch map</b>, which lives in RAM</li>"
-         "<li><code>pon_el_bando_en_sprites</code> draws the other side with "
-         "five sprites per player</li>"
-         "<li><code>vuelca_el_campo</code> throws the whole map at the "
-         "VRAM</li>"
-         "<li><code>devuelve_el_fondo_al_mapa</code> puts the grass the "
-         "patches covered back</li></ol>"
-         "<p>That is why the RAM map, looked at in the emulator at any other "
-         "moment, is <b>clean</b>: its 1,840 tiles match the ones that come "
-         "out of decompressing <code>0x853E</code>, and the only two that "
-         "differ are the two goalkeepers.</p>"
-         "<p>The poses are not stored sprites: they are a two-level tree "
-         "-<code>(ix+0x0C)</code> picks the group and <code>(ix+0x0D)</code> "
-         "the pose- with eleven-byte leaves, two of correction and the nine "
-         "tiles. There are <b>26 poses for one side and 25 for the other</b>, "
-         "and they are all drawn below.</p>"),
-
-        ("The aim is never computed: it is looked up",
-         "<p>The Z80 has neither multiply nor divide, and here you have to "
-         "decide how hard a pass leaves so that it lands where you want. "
-         "<code>0x92E2</code> solves it by computing nothing.</p>"
-         "<p>The two distances to the target are measured and split into "
-         "steps of sixteen, which is keeping the high nibble of each: that "
-         "gives a number from <b>0 to 15</b> for the horizontal and one from "
-         "<b>0 to 11</b> for the vertical. Those two index two two-level "
-         "tables at the end of the cartridge: the one at <code>0xBF0F</code> "
-         "gives the vertical impulse and the one at <code>0xBD6F</code> the "
-         "two ground components. The whole trajectory is tabulated.</p>"
-         "<p>Two corrections sit on top. On a throw-in the kick is softened "
-         "to <b>three quarters</b> -or to a half if the target is under three "
-         "steps away in both directions- and on the kick-off the vertical "
-         "impulse and gravity are <b>doubled</b>.</p>"),
-
-        ("One compressed block, two kits",
-         "<p>Both teams share the same drawings. What changes is the COLOUR "
-         "table, and the same decompressor writes it, passing every byte "
-         "through <code>0x4846</code>, which splits the byte into its two "
-         "nibbles -ink on top, paper below-, runs each through a five-entry "
-         "palette and puts them back together. Where the palette points is "
-         "held in <code>(0xE52A)</code>.</p>"
-         "<p><code>0x6F31</code> leaves four pattern dumps at "
-         "<code>0x2320</code>, <code>0x2458</code>, <code>0x2590</code> and "
-         "<code>0x26C8</code> -two straight and two mirrored- and "
-         "<code>0x742D</code> paints them: the first two with the palette at "
-         "<code>0xE051</code> and the last two with the one at "
-         "<code>0xE056</code>.</p>"
-         "<p>The palettes are built in <b>two steps</b>, and skipping the "
-         "second is expensive: <code>0x5A45</code> copies 39 factory bytes to "
-         "<code>0xE050</code>, and then <code>0x5C02</code> overwrites "
-         "entries 2, 3 and 4 of each with the set of three tones chosen in "
-         "the menu. Building the screen without that second step gets the "
-         "COLOUR table wrong in <b>4,092 of its 6,144 bytes</b>.</p>"),
-
-        ("A hand-written `jp (bc)`, with 283 bytes of code behind it",
-         "<p>The Z80 has <code>jp (hl)</code>, but no <code>jp (bc)</code>. At "
-         "<code>0xB2DA</code> the cartridge writes one by hand: it pushes BC "
-         "and does <code>ret</code>. To any tracer that is the end of a "
-         "routine, and that is where it stopped: behind it were <b>283 "
-         "bytes</b> nobody reached, with their five-entry table at "
-         "<code>0xB2DC</code>.</p>"
-         "<p>What fixes the count at five and not six is that the sixth word "
-         "already falls outside the cartridge. It is the <b>only</b> "
-         "<code>push bc / ret</code> in the 32 KB; there are twenty-seven "
-         "<code>push hl / ret</code>, and those have not been gone through "
-         "one by one.</p>"),
-
-        ("Two scores compared with a single subtraction",
-         "<p>At the end of the match you have to know whether there were "
-         "penalties, that is, whether the two teams finished level. Each "
-         "score is two bytes: the BCD digit and the carry. Comparing two "
-         "pairs takes two subtractions.</p>"
-         "<p><code>0xB903</code> does one. It builds <b>two crossed pairs</b> "
-         "-one low digit from each team with one carry from each team- and "
-         "subtracts them with a single 16-bit <code>sbc hl,bc</code>. The "
-         "result is zero exactly when both comparisons hold at once.</p>"),
-
-        ("The tackle that fails ends in a collision",
-         "<p>Winning the ball depends on the angle you come in at. "
-         "<code>0xABCA</code> compares the tackler's heading with the "
-         "carrier's, and if they match -or are five apart- the tackle works, "
-         "with its whistle. If not, they crash.</p>"
-         "<p>And the crash is written out in detail. The carrier gets <b>16 "
-         "frames</b> frozen; the tackler has his heading rounded to the next "
-         "diagonal, is given drawing 4 -on the ground- and <b>slides twice, "
-         "eight pixels each time and eight frames apart</b>, with the ball "
-         "following at his feet. He gets up with it.</p>"
-         "<p>While it lasts, the ball physics <b>do not run</b>: entries 6 and "
-         "7 of the table at <code>0x8C70</code> -the collision and the "
-         "offside- are a bare <code>ret</code>.</p>"),
-    ],
-}
 
 GALERIA = [
     ("campo.png",
@@ -356,3 +74,88 @@ GALERIA = [
      "from 0x21 to 0x3A, and 0x3B is the diamond the final screen's frame is "
      "hand-drawn with."),
 ]
+
+NOMBRE = "Konami's Soccer"
+
+ANIO = 1985
+
+REPOSITORIO = 'https://github.com/antxiko/KonamisSoccer-disassembly'
+CODIGO = 20116
+COMENTARIOS = 3561
+DATOS = 12652
+DENSIDAD = '36,5'
+DENSIDAD_EN = '36.5'
+ESTILO = '\n:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;\n  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;\n  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}\n:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;\n  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}\n:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;\n  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;\n  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}\n.w{max-width:1120px;margin:0 auto}\n.n{max-width:68ch}\nh1,h2,h3,h4{font-weight:400;text-wrap:balance}\na{color:var(--cyan)}\nimg{image-rendering:pixelated;max-width:100%;height:auto;display:block}\nheader.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;\n  padding:4rem 0 2rem;text-align:center}\nheader.top img{width:min(100%,642px)}\n.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}\n.claim b{color:var(--tinta);font-weight:400}\n.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);\n  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}\n.ficha b{color:var(--rojo);font-weight:400}\nnav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;\n  font-size:12px;letter-spacing:.08em;text-transform:uppercase}\nnav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}\nnav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}\nnav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);\n  margin-bottom:1rem}\nsection{margin-top:4.5rem;scroll-margin-top:1rem}\nsection>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;\n  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}\n.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);\n  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}\n.cifra{background:var(--panel);padding:1.1rem}\n.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;\n  font-variant-numeric:tabular-nums;line-height:1.2}\n.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}\n.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}\n.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}\n.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}\n.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}\n.hall p{margin:0 0 1rem}\npre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;\n  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}\n.par{display:grid;gap:1.25rem;grid-template-columns:1fr}\n@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}\n.par figure{margin:0}\ntable{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;\n  overflow-x:auto}\nth,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}\nth{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}\ntd.num{font-variant-numeric:tabular-nums;color:var(--oro)}\n.nivel{margin-top:2rem}\n.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}\n.nivel em{color:var(--cyan);font-style:normal}\n.sep{color:var(--suave);margin:0 .6rem}\n.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}\n.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}\n.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;\n  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}\n.dir{font-variant-numeric:tabular-nums;color:var(--verde)}\nfooter{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);\n  color:var(--suave);font-size:12px}\n\n/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un\n   100% mal leido hace mas dano que no ponerlo. */\n.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;\n  padding:1rem 1.2rem;max-width:900px;border-radius:4px}\n.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}\n.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));\n  gap:1.5rem;margin:1.5rem 0}\n.galeria figure{margin:0}\n.galeria img{width:100%;height:auto;image-rendering:pixelated;\n  border:1px solid var(--linea);border-radius:3px}\n.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}\naudio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}\n'
+INSTRUCCIONES = 9755
+RUTINAS = 1213
+
+EDITOR = 'Konami'
+
+PORTADA = {
+    'es': dict(
+        titulo="Konami's Soccer - desensamblado comentado",
+        claim='Un futbol de 1985 que <b>pita el fuera de juego</b> -y solo del nivel 3 en adelante cuando juegas contra la maquina-, doce jugadores que no son sprites sino parches de tres por tres casillas sobre un campo de ochenta columnas guardado en la RAM, y una punteria que no se calcula: se consulta en dos tablas.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'Cartucho <b>RC-732</b>, 32 KB', 'MSX1 - <b>paginas 1 y 2</b>', 'Volcado <b>b9536809...</b>'],
+        h_num='El cartucho en cifras',
+        cifras=[('100 %', 'del binario explicado'), ('1213', 'rutinas con nombre'), ('36,5 %', 'del listado comentado'), ('20.116', 'bytes de codigo'), ('12.652', 'bytes de datos'), ('0', 'bytes sin identificar')],
+        pie_leg='Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.',
+        aviso='<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python el descompresor y el interprete de rotulos que corre el Z80, y <b>cotejadas byte a byte contra la VRAM de openMSX</b>: el titulo da cero diferencias y el campo tambien. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.',
+    ),
+    'en': dict(
+        titulo="Konami's Soccer - a commented disassembly",
+        claim='A 1985 football game that <b>calls offside</b> -and only from level 3 up when you play the machine-, twelve players that are not sprites but three-by-three tile patches over an eighty-column pitch held in RAM, and an aim that is never computed: it is looked up in two tables.',
+        ficha=['Konami - <b>(c) Konami 1985</b>', 'An <b>RC-732</b> 32 KB cartridge', 'MSX1 - <b>pages 1 and 2</b>', 'Dump <b>b9536809...</b>'],
+        h_num='The cartridge in numbers',
+        cifras=[('100%', 'of the binary explained'), ('1213', 'named routines'), ('36.5%', 'of the listing commented'), ('20,116', 'bytes of code'), ('12,652', 'bytes of data'), ('0', 'bytes unidentified')],
+        pie_leg='This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.',
+        aviso="<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same decompressor and label interpreter the Z80 runs, and then <b>checked byte for byte against openMSX's VRAM</b>: the title screen comes out with zero differences, and so does the pitch. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>.",
+    ),
+}
+
+# La portada: las cifras y el pie tal como estaban
+for _i, _c in {'es': ([('100 %', 'del binario explicado'), ('1213', 'rutinas con nombre'), ('36,5 %', 'del listado comentado'), ('20.116', 'bytes de codigo'), ('12.652', 'bytes de datos'), ('0', 'bytes sin identificar')], 'El cartucho en cifras', 'Esto es trabajo de documentacion y preservacion: el codigo y los graficos siguen siendo de sus autores y de Konami, y la imagen del cartucho no se distribuye.'), 'en': ([('100%', 'of the binary explained'), ('1213', 'named routines'), ('36.5%', 'of the listing commented'), ('20,116', 'bytes of code'), ('12,652', 'bytes of data'), ('0', 'bytes unidentified')], 'The cartridge in numbers', 'This is documentation and preservation work: the code and artwork still belong to their authors and to Konami, and the cartridge image is not distributed.')}.items():
+    PORTADA[_i]["cifras"] = _c[0]
+    PORTADA[_i]["h_num"] = _c[1]
+    PORTADA[_i]["pie_leg"] = _c[2]
+PORTADA['es']['aviso'] = '<b>Aqui no hay ninguna captura.</b> Todas las imagenes estan <b>dibujadas desde los bytes de la ROM</b>, ejecutando en Python el descompresor y el interprete de rotulos que corre el Z80, y <b>cotejadas byte a byte contra la VRAM de openMSX</b>: el titulo da cero diferencias y el campo tambien. El listado y las cifras se reproducen con <code>make</code>, y el reensamblado devuelve la ROM <b>byte a byte</b>.'
+PORTADA['en']['aviso'] = "<b>Not one capture here.</b> Every picture is <b>drawn from the bytes of the ROM</b>, by running in Python the same decompressor and label interpreter the Z80 runs, and then <b>checked byte for byte against openMSX's VRAM</b>: the title screen comes out with zero differences, and so does the pitch. The listing and the numbers are reproducible with <code>make</code>, and reassembling gives back the ROM <b>byte for byte</b>."
+
+PAGINAS = [
+    [('THE-GAME.html', 'EL-JUEGO.html', 'The game', 'El juego',
+      'what the game is and how it plays',
+      'qu&eacute; es el juego y c&oacute;mo se juega'),
+     ('THE-PICTURES.html', 'LAS-IMAGENES.html', 'What the cartridge draws', 'Lo que el cartucho dibuja',
+      'every picture drawn from the ROM, with its caption',
+      'todas las im&aacute;genes dibujadas desde la ROM, con su pie'),
+     ('THE-MUSIC.html', 'LA-MUSICA.html', 'The music', 'La m&#250;sica',
+      'the tunes, from its own sound engine',
+      'las m&uacute;sicas, de su propio motor de sonido')],
+    [('CURIOSITIES.html', 'CURIOSIDADES.html', 'Curiosities', 'Curiosidades',
+      'what turned up when taking it apart, and what is still open',
+      'lo que apareci&oacute; al desmontarlo y lo que queda abierto')],
+    [('UNDER-THE-HOOD.html', 'POR-DENTRO.html', 'Under the hood', 'Por dentro',
+      'getting started, the cartridge, the code and the emulator',
+      'empezar, el cartucho, el c&oacute;digo y el emulador'),
+     ('THE-OTHER-BUILD.html', 'LA-OTRA-COMPILACION.html', "The other build: Konami's Football", "La otra compilaci&#243;n: Konami's Football",
+      "the same cartridge also came out as Konami's Football",
+      "el mismo cartucho sali&#243; tambi&#233;n como Konami's Football")],
+]
+
+VIEJAS = {
+    'FINDINGS.html': 'CURIOSITIES.html',
+    'HALLAZGOS.html': 'CURIOSIDADES.html',
+    'GETTING-STARTED.html': 'UNDER-THE-HOOD.html',
+    'EMPEZAR.html': 'POR-DENTRO.html',
+    'IN-THE-EMULATOR.html': 'UNDER-THE-HOOD.html',
+    'EN-EL-EMULADOR.html': 'POR-DENTRO.html',
+    'OPEN-QUESTIONS.html': 'CURIOSITIES.html',
+    'PREGUNTAS-ABIERTAS.html': 'CURIOSIDADES.html',
+    'THE-CARTRIDGE.html': 'UNDER-THE-HOOD.html',
+    'EL-CARTUCHO.html': 'POR-DENTRO.html',
+    'THE-CODE.html': 'UNDER-THE-HOOD.html',
+    'EL-CODIGO.html': 'POR-DENTRO.html',
+}
+
+LOGOTIPO = 'rotulo.png'
+
+PIE_LEGAL = {'es': "<em>Konami's Soccer</em> lo publico Konami para MSX en 1985; su numero de catalogo es RC-732 y son 32 KB. Todos los derechos sobre el juego siguen siendo de sus titulares. Este trabajo es de preservacion, estudio y documentacion, y la imagen del cartucho no se distribuye.", 'en': "<em>Konami's Soccer</em> was published by Konami for the MSX in 1985; its catalogue number is RC-732 and it is 32 KB. All rights in the game remain with their holders. This is preservation, study and documentation work, and the cartridge image is not distributed."}
